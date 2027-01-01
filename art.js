@@ -31,7 +31,7 @@ const POSES={
  axe0:[0,-46,-4,-67,0,-81,12,-72,-14,-66,18,-66,-8,-22], axe1:[0,-46,-2,-66,4,-80,8,-70,-16,-62,32,-26,-12,-30],
  rise0:[-3,-24,3,-42,8,-56,6,-22,8,-44,14,0,-14,0], rise1:[2,-48,7,-70,6,-85,18,-108,-6,-54,8,-28,-4,-14],
  flip0:[-3,-26,-2,-45,4,-59,12,-40,-6,-40,14,0,-14,0], flip1:[0,-46,-12,-58,-20,-70,-6,-48,-26,-44,24,-88,4,-18],
- spin0:[-2,-42,0,-64,4,-79,-14,-62,16,-62,10,-14,-6,0], spin1:[0,-46,-6,-66,-6,-81,10,-72,-20,-66,44,-56,-3,0],
+ spin0:[-2,-42,0,-64,4,-79,-14,-62,16,-62,10,-14,-6,0], spin1:[0,-46,-10,-64,-13,-78,6,-68,-24,-62,43,-70,-3,0],
  bull0:[-8,-34,-4,-52,4,-62,-10,-40,10,-44,14,0,-22,0], bull1:[4,-34,22,-48,35,-52,14,-34,24,-34,24,-3,-20,-3],
  burst0:[-3,-30,0,-50,6,-64,8,-40,-4,-40,13,0,-14,0], burst1:[0,-45,0,-67,2,-83,20,-98,-18,-98,12,0,-12,0],
  win:[0,-45,0,-68,2,-83,13,-104,-16,-49,10,0,-10,0]
@@ -148,7 +148,7 @@ function spark(x,y,blocked,d=6,away=0){
 }
 function dust(x,n=8,y=0){for(let i=0;i<n;i++)fx.push({x:x+(Math.random()-.5)*(n>3?34:8),y:FLOOR+y,vx:(Math.random()-.5)*(1+n*.13),vy:-Math.random()*(.5+n*.07),l:14+Math.random()*12,c:DUST[S.stage]||DUST[0],s:3+(n>9?1:0)})}
 const DUST=[['#f1d3a4','#c99d6c'],['#b9d6c6','#6f9a8d'],['#f4f1e2','#b9c4b0']];
-function burst(f){for(let i=0;i<46;i++){const q=(Math.random()-.5)*60;fx.push({x:f.x+q,y:FLOOR-Math.random()*20,vx:q*.02,vy:-2-Math.random()*5,l:14+Math.random()*16,c:['#fff6c9','#ffd34d','#ff8a3c','#d6402c'],s:5})}S.shake=6;beep('fire')}
+function burst(f){const up=mv(f)?.over?48:0;for(let i=0;i<46;i++){const q=(Math.random()-.5)*60;fx.push({x:f.x+q,y:FLOOR-up-Math.random()*20,vx:q*.02,vy:-2-Math.random()*5,l:14+Math.random()*16,c:['#fff6c9','#ffd34d','#ff8a3c','#d6402c'],s:5})}S.shake=6;beep('fire')}
 
 /* ---------- Drawing the fighters, pixel by pixel ---------- */
 const rgb=h=>{const n=parseInt(h.slice(1),16);return (255<<24|(n&255)<<16|(n>>8&255)<<8|n>>16)>>>0};
@@ -290,7 +290,7 @@ function drawShots(c){
   else if(p.kind==='blade'){const r=p.r,q=t*.6;for(let k=-r;k<=r;k++){const X=x+Math.cos(q)*k,Yy=y+Math.sin(q)*k*.6;c.fillStyle='#4a2a3c';c.fillRect(Math.round(X)-1,Math.round(Yy)-2,3,5);c.fillStyle=k%3?'#ffd9e4':'#fff';c.fillRect(Math.round(X),Math.round(Yy)-1,2,3)}for(let k=1;k<5;k++){c.fillStyle='#ffb7c9';c.fillRect(x-s*(r+k*5),y+(k%2)*2,4,1)}}
   else if(p.kind==='orb'||p.kind==='palm'){const P=p.kind==='palm'?['#b3852a','#ffd95e','#fff3c4']:S.f[p.o].c==='warden'?['#c98a2c','#ffe27a','#fffbe6']:['#7a1f4c','#e0558f','#ffd0e0'],w=p.r+Math.sin(t*.5)*1.5;for(let k=3;k>0;k--)ball(c,x-s*k*p.r*.5,y+Math.sin(t*.4+k)*2,p.r*(.7-k*.14),P[0]);ball(c,x,y,w,P[0]);ball(c,x,y,w*.78,P[1]);ball(c,x+s*w*.2,y-w*.2,w*.4,P[2]);if(p.kind==='palm'){c.fillStyle=P[2];for(let k=0;k<4;k++)c.fillRect(Math.round(x+s*w*.5),Math.round(y-w*.6+k*w*.34),Math.round(w*.7),2)}}
   else if(p.kind==='shock'){for(let k=0;k<5;k++){const h=(10+((t*3+k*7)%14))*(1-k*.14),q=x-s*k*8;c.fillStyle='#4b3b3a';c.fillRect(q-4,FLOOR-h,8,h);c.fillStyle='#e9d6ae';c.fillRect(q-2,FLOOR-h+2,3,h-2)}}
-  else{const big=p.kind==='tide',h=big?92:40,w=big?50:26; // a curling wave, drawn column by column
+  else{const big=p.kind==='tide',h=big?60:40,w=big?50:26; // a curling wave, drawn column by column
    for(let k=0;k<w;k++){const q=k/w,hh=h*Math.sin(Math.min(1,q*1.15)*Math.PI*.5)**.8*(q>.86?(1-q)*7:1)+Math.sin(t*.5+k*.6)*2,X=Math.round(x+s*(k-w*.62)),Y=Math.round(FLOOR+3-hh);
     c.fillStyle='#12405e';c.fillRect(X,Y-1,1,hh+1);c.fillStyle='#2b86b8';c.fillRect(X,Y,1,hh*.9);c.fillStyle='#63cfe0';c.fillRect(X,Y,1,hh*.45);c.fillStyle='#eafcff';c.fillRect(X,Y,1,2+hh*(.08+((k*7+t)%5)*.02));if((k*5+t)%11<2)c.fillRect(X,Y+hh*.6,1,3)}
    ball(c,x+s*w*.26,FLOOR-h*.86,big?9:5,'#eafcff');ball(c,x+s*w*.34,FLOOR-h*.72,big?7:4,'#bdeff5')}

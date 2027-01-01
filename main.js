@@ -17,7 +17,7 @@ function text(s,x,y,z=1,col='#fff1d6',al=0){
 const panel=(x,y,w,h,a=.78)=>{c.fillStyle=`rgba(10,34,42,${a})`;c.fillRect(x,y,w,h);c.fillStyle='#fff1d6';c.fillRect(x,y,w,1);c.fillRect(x,y+h-1,w,1);c.fillRect(x,y,1,h);c.fillRect(x+w-1,y,1,h)};
 
 /* ---------- Menus ---------- */
-const DUMMY=['STANDS','BLOCKS','FIGHTS'];
+const DUMMY=['STANDS','BLOCKS','FIGHTS','SPECIALS'];
 const fightAs=(p1,p2,stage)=>{if(net)return netStart(p1,p2,stage);S.f=[mk(0,p1),mk(1,p2)];S.stage=stage;S.cpu=[false,S.mode!=='two'];ui.screen='fight';paused=false;labels();startMatch()};
 const toTitle=()=>{ui={...ui,screen:'title',sel:0,lock:[false,false]};paused=false;S.phase='idle';S.pr=[];S.sup=null;S.mode='two';fx=[];labels()};
 const toSelect=m=>{S.mode=m;S.phase='idle';ui.screen='select';ui.lock=[false,false];paused=false;labels()};
@@ -47,7 +47,7 @@ function tourBtn(n){
 function turnLeague(d){const n=ui.league+d;if(n<0||n>2)return false;ui.league=n;ui.foe=d>0?0:3;beep('move');return true}
 function items(){
  if(paused&&net)return [['GO ON',()=>pause(false)],['MOVE LIST',()=>{ui.moves=!ui.moves}],['LEAVE ONLINE GAME',()=>leave()]];
- if(paused)return [['GO ON',()=>pause(false)],['MOVE LIST',()=>{ui.moves=!ui.moves}],...(S.mode==='tour'?[['LEAVE FIGHT',toTour]]:[]),...(S.mode==='training'?[['DUMMY: '+DUMMY[S.dummy],()=>{S.dummy=(S.dummy+1)%3}]]:[]),['QUIT TO MENU',toTitle]];
+ if(paused)return [['GO ON',()=>pause(false)],['MOVE LIST',()=>{ui.moves=!ui.moves}],...(S.mode==='tour'?[['LEAVE FIGHT',toTour]]:[]),...(S.mode==='training'?[['DUMMY: '+DUMMY[S.dummy],()=>{S.dummy=(S.dummy+1)%4}]]:[]),['QUIT TO MENU',toTitle]];
  if(ui.screen==='title')return [['2 PLAYERS',()=>toSelect('two')],['PLAY ONLINE',()=>openOnline()],['VS COMPUTER',()=>toSelect('cpu')],['TOURNAMENT',enterTour],['TRAINING',()=>toSelect('training')],['< LEVEL: '+LEVELS[S.lv].name+' >',()=>level(1)]];
  if(ui.screen==='over'){
   if(S.mode==='tour')return [[S.wins[0]>S.wins[1]?'GO ON':'TRY AGAIN',S.wins[0]>S.wins[1]?toTour:()=>startTour(ui.fight)],['SKILLS: '+prog.pts+(prog.pts===1?' POINT':' POINTS'),toSkills],['QUIT TO MENU',toTitle]];
@@ -160,6 +160,7 @@ function draw(){
    if(ui.gain)text('+'+ui.gain+(ui.gain>1?' SKILL POINTS':' SKILL POINT'),W/2,68,1,'#8fe0a0',.5);
    if(S.t>45)menu(items(),W/2,86,'osel',132);
   }
+  if(S.mode==='training'&&S.dummy===3&&!paused){const o=S.f[1],p=S.pr.find(p=>p.o===1&&(p.x-S.f[0].x)*p.vx<0),m=p?p.lv:(o.st==='atk'||o.st==='airatk')&&mv(o);if(m)text(m.over?'DUCK!':m.under||m.grab?'JUMP!':'DODGE BACK!',W/2,62,2,'#8ff0dd',.5)}
   if(S.mode==='training'&&S.phase==='fight'&&!paused)text('DUMMY '+DUMMY[S.dummy]+' - T TO CHANGE',W/2,38,1,'#cfe3dc',.5);
  }else if(sc_==='title'){
   cam=108;STAGES[0].draw(c,false);
@@ -259,7 +260,7 @@ addEventListener('keydown',e=>{
  if(k){e.preventDefault();if(!e.repeat)down_(...k)}
  else if(e.code==='Escape'&&!e.repeat){e.preventDefault();wake();if(ui.screen==='fight'){if(ui.moves)ui.moves=false;else pause(!paused)}else if(net)netNav('back');else if(ui.screen!=='title'&&ui.screen!=='over')nav(0,'back')}
  else if(e.code==='Enter'&&!e.repeat&&!btn&&!inFight()){e.preventDefault();wake();if(ui.moves)ui.moves=false;else if(net&&!paused)netNav('ok');else nav(ui.screen==='select'&&ui.lock[0]?1:0,'ok')}
- else if(e.code==='KeyT'&&!e.repeat&&S.mode==='training'&&inFight()){S.dummy=(S.dummy+1)%3;beep('move')}
+ else if(e.code==='KeyT'&&!e.repeat&&S.mode==='training'&&inFight()){S.dummy=(S.dummy+1)%4;beep('move')}
 });
 addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)up_(...k)});
 addEventListener('blur',()=>{if(net)net.hold={};else pause(true)});

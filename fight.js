@@ -76,7 +76,7 @@ function control(f,o,k){
   if(f.buf){const n=resolve(f,k);if(n){attack(f,n);return}}
   if(k.u){set(f,'prejump');f.jx=dir;return}
   if(tapped(f,6)){set(f,'dash');dust(f.x-f.face*12,4);return}
-  if(tapped(f,4)){set(f,'back');f.inv=6;dust(f.x,4);return}
+  if(tapped(f,4)){set(f,'back');f.inv=12;dust(f.x,4);return}
   if(k.d){if(f.st!=='crouch')set(f,'crouch');return}
   if(dir){f.vx=dir*(dir===f.face?me.walk:me.back);f.walk+=f.vx*f.face;if(f.st!=='walk')set(f,'walk')}
   else if(f.st!=='idle')set(f,'idle');
@@ -95,7 +95,7 @@ function control(f,o,k){
   if(m.step&&f.t<=m.su+2)f.vx=f.face*m.step;
   if(m.rush&&f.t>m.su&&f.t<=m.su+m.act){f.vx=f.face*m.rush*(f.con&&!m.multi?.35:1);if(f.t%4===0)dust(f.x-f.face*10,2)}
   if(m.hop&&f.t===(m.hopAt??Math.max(1,m.su-8))){f.vx=f.face*m.hop[0];f.vy=m.hop[1];f.y=-.01;f.st='airatk';dust(f.x,6)}
-  if(m.proj){const v=m.proj.volley||[1,1],q=f.t-m.su-1;if(q>=0&&q%v[1]===0&&q/v[1]<v[0])shoot(f,i,m,q/v[1]===v[0]-1)}
+  if(m.proj){const v=m.proj.volley||[1,1],q=f.t-m.su-1;if(q>=0&&q%v[1]===0&&q/v[1]<v[0])shoot(f,i,m,q/v[1]===v[0]-1,q/v[1])}
   if(m.burst&&f.t===m.su+1)burst(f);
   if(f.t>=m.su+m.act+m.rec)set(f,m.low&&k.d?'crouch':'idle');
   break}
@@ -140,13 +140,15 @@ function hurt(f){
  if(f.st==='fall')return f.jug>=MAX_JUGGLE?null:[f.x-20,f.x+20,f.y-62*s,f.y-4];
  return f.y<0?[f.x-13*s,f.x+13*s,f.y-80*s,f.y-14]:[f.x-13*s,f.x+13*s,f.y-(lowNow(f)?55:83)*s,f.y];
 }
+// A high move misses anyone ducking, and a low one misses anyone who jumped. Someone knocked into the air can still be hit.
+const clear=(m,b)=>!!(m.over&&b.y>=0&&lowNow(b)||m.under&&b.y<0&&b.st!=='fall');
 const cross=(a,b)=>a&&b&&a[1]>=b[0]&&a[0]<=b[1]&&a[3]>=b[2]&&a[2]<=b[3];
 function touching(a,b){
  if((a.st!=='atk'&&a.st!=='airatk')||a.hit)return null;
  const m=mv(a),s=F(a).size;
  if(a.t<=m.su||a.t>m.su+m.act)return null;
  if(m.grab)return !b.inv&&b.y>=0&&(FREE.has(b.st)||['atk','land','dash','back'].includes(b.st))&&Math.abs(a.x-b.x)<=m.grab?{m,grab:1}:null;
- if(!m.box)return null;
+ if(!m.box||clear(m,b))return null;
  const h=hurt(b);if(!h)return null;
  const p=a.x+a.face*m.box[0]*s,q=a.x+a.face*(m.box[1]*s+(has(a,'reach')&&!m.label?7:0)),r=[Math.min(p,q),Math.max(p,q),a.y+m.box[2]*s,a.y+m.box[3]*s];
  if(!cross(r,h))return null;
@@ -200,9 +202,9 @@ function strike(a,b,m,x,y,k,away,last,pr){
   if((away>0?b.x>STAGE-26:b.x<26)&&a.y>=0&&!pr)a.push=-away*2.4;
  }else{b.low=wasLow;b.react=m.react;b.stun=m.stun+(counter?5:0);set(b,'hit');shove(m.kb)}
 }
-function shoot(f,i,m,last){
- const p=m.proj,s=F(f).size;
- S.pr.push({o:i,mv:f.mv,kind:p.kind,x:f.x+f.face*30,y:p.y*s,vx:f.face*p.v,r:p.r,l:p.life,t:0,n:p.n||1,next:0,fin:!!last});beep(p.kind==='fire'?'fire':p.kind==='shock'?'slam':'wave');
+function shoot(f,i,m,last,k){
+ const p=m.proj,s=F(f).size,low=p.mix&&k%2; // mix: every second shot runs along the floor
+ S.pr.push({o:i,mv:f.mv,kind:p.kind,x:f.x+f.face*30,y:(low?p.mix:p.y)*s,lv:p.mix?(low?{under:1}:{over:1}):m.over?{over:1}:m.under?{under:1}:{},vx:f.face*p.v,r:p.r,l:p.life,t:0,n:p.n||1,next:0,fin:!!last});beep(p.kind==='fire'?'fire':p.kind==='shock'?'slam':'wave');
 }
 function projectiles(ks){
  for(const p of S.pr){
@@ -210,7 +212,7 @@ function projectiles(ks){
   if(p.x<-30||p.x>STAGE+30)p.l=0;
   for(const q of S.pr)if(q.o!==p.o&&q.l>0&&p.l>0&&Math.abs(p.x-q.x)<p.r+q.r&&Math.abs(p.y-q.y)<p.r+q.r+20){spark((p.x+q.x)/2,p.y,1);beep('block');if(--p.n<=0)p.l=0;if(--q.n<=0)q.l=0}
   const a=S.f[p.o],b=S.f[1-p.o],h=hurt(b);
-  if(p.l>0&&p.next<=0&&S.phase==='fight'&&cross([p.x-p.r,p.x+p.r,p.y-p.r,p.y+p.r],h)){
+  if(p.l>0&&p.next<=0&&S.phase==='fight'&&!clear(p.lv,b)&&cross([p.x-p.r,p.x+p.r,p.y-p.r,p.y+p.r],h)){
    const m=F(a).sp[p.mv],last=--p.n<=0&&(!m.proj.volley||p.fin),away=Math.sign(p.vx);
    strike(a,b,m,b.x-away*8,Math.max(h[2]+4,Math.min(p.y,h[3]-2)),ks[1-p.o],away,last,true);p.next=m.proj.gap||9;
    if(p.n<=0)p.l=0;else b.x+=0;
