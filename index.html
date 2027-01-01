@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Harbour Brawl</title>
-<meta name="claude:search" content="A 2D pixel-art fighting game in the style of classic arcade fighters. Two people share one keyboard, or one person fights the computer in versus, training or a 12-fight tournament with three bosses and a skill tree. Ten original fighters with special moves, combos, throws and supers brawl on a sunset pier, a night market and a lighthouse cliff. Versus game, beat 'em up, retro arcade brawler.">
+<meta name="claude:search" content="A 2D pixel-art fighting game in the style of classic arcade fighters. Two people share one keyboard or play online through a room link, or one person fights the computer in versus, training or a 12-fight tournament with three bosses and a skill tree. Ten original fighters with special moves, combos, throws and supers brawl on a sunset pier, a night market and a lighthouse cliff. Versus game, beat 'em up, retro arcade brawler.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@500;700&display=swap">
 <style>
@@ -32,6 +32,11 @@ kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 
 #touch{display:none}
 @media(hover:none) and (pointer:coarse){#touch{display:block;color:var(--p2);font-weight:700}}
 @media(max-width:560px){.keys{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+dialog{width:min(460px,calc(100vw - 32px));padding:24px;border:0;border-radius:12px;background:var(--ink);color:#2a1a28}dialog::backdrop{background:rgba(6,24,30,.8)}
+dialog h2{font:400 26px/1.1 Bungee,Impact,sans-serif;color:#a8321f}dialog p{margin:12px 0}dialog a{color:#14606b;overflow-wrap:anywhere}.bad{color:#a8321f;font-weight:700}
+dialog label{display:block;margin:18px 0 6px;font-weight:700}.row{display:flex;gap:8px}.row input{flex:1;min-height:44px;padding:0 12px;border:2px solid #c0a878;border-radius:6px;background:#fff;color:#2a1a28;font:700 16px Barlow,system-ui,sans-serif}#code{text-transform:uppercase;font-size:20px}
+#create,.row button{background:#a8321f;color:#fff}#create{width:100%;font-size:18px}#netcode{display:block;margin:-6px 0 14px;font:400 44px/1 Bungee,Impact,monospace;color:#14606b}#shut{margin-top:18px}
 button:disabled{opacity:.45;cursor:default}
 .band{background:#f3dfb4;color:#2a1a28;padding:clamp(28px,4vw,56px) 16px}
 .in{max-width:1100px;margin:auto}
@@ -53,16 +58,23 @@ article h3{margin:0;font:400 24px/1.1 Bungee,Impact,sans-serif}article p{margin:
 </head>
 <body>
 <div class="wrap">
-<header><h1>Harbour Brawl</h1><div class="btns"><button id="pause">Pause</button><button id="sound">Sound: on</button><button id="tune">Music: on</button><button id="full">Full screen</button></div></header>
+<header><h1>Harbour Brawl</h1><div class="btns"><button id="pause">Pause</button><button id="sound">Sound: on</button><button id="tune">Music: on</button><button id="full">Full screen</button><button id="leave" hidden>Leave online game</button></div></header>
 <div class="cab"><canvas id="game" width="384" height="216" tabindex="0" aria-label="Harbour Brawl game screen. Click it, then use the keyboard."></canvas></div>
 <div id="pads"><div id="stick" aria-label="Direction pad"><i></i></div><div class="acts"><button data-k="t">Throw</button><button data-k="p">Punch</button><button data-k="k">Kick</button></div></div>
 <div class="keys">
-<p class="tip" id="touch">On a phone, play the computer with the pad above. Two players need a computer keyboard.</p>
+<p class="tip" id="touch">On a phone, play the computer with the pad above. To fight a friend, each on your own phone or computer, choose Play online.</p>
 <section><h2>Player 1</h2><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="k"><kbd>F</kbd> punch</span><span class="k"><kbd>G</kbd> kick</span></section>
 <section><h2>Player 2</h2><span class="k"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> move</span><span class="k"><kbd>K</kbd> punch</span><span class="k"><kbd>L</kbd> kick</span></section>
 <p class="tip">Hold away to block. Punch and kick together to throw. Tap a direction twice to dash. Esc pauses.</p>
 </div>
 </div>
+<dialog id="online" aria-labelledby="nethead">
+<h2 id="nethead">Play a friend online</h2>
+<p id="netsay" role="status"></p>
+<div id="netask"><button id="create">Create a room</button><form id="joinform"><label for="code">Room code from your friend</label><div class="row"><input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Join</button></div></form></div>
+<div id="netroom" hidden><p>Room code</p><strong id="netcode"></strong><div class="row"><input id="netlink" readonly aria-label="Link to your room"><button id="copy">Copy link</button></div></div>
+<button id="shut">Close</button>
+</dialog>
 <div class="band"><div class="in">
 <h2 class="big">Every action</h2>
 <div class="tables basics">
@@ -95,6 +107,8 @@ article h3{margin:0;font:400 24px/1.1 Bungee,Impact,sans-serif}article p{margin:
 <tr><td>In the air</td><td><b>Diving punch or kick.</b> Must be blocked standing.</td></tr></tbody></table>
 </div>
 <p class="combo">First combo to learn: <b>jab, kick, uppercut</b>, then hit them again before they land.</p>
+<h2 class="big">Play a friend online</h2>
+<p class="combo">Choose <b>Play online</b>, create a room and send your friend the link. You each use your own computer or phone, with no account. On a keyboard, either set of keys works. Esc opens the menu, but the fight keeps going.</p>
 <h2 class="big">Tournament and skill tree</h2>
 <p class="combo">Beat three rivals and a boss on the pier, in the market and at the lighthouse. Each rival you beat gives one skill point and each boss gives two. Spend them on striking, defence or spirit. You can take every point back and choose again. Progress is saved in this browser.</p>
 <h2 class="big">Ten fighters, same commands, different moves</h2>
@@ -108,5 +122,6 @@ article h3{margin:0;font:400 24px/1.1 Bungee,Impact,sans-serif}article p{margin:
 <script src="art.js"></script>
 <script src="stages.js"></script>
 <script src="main.js"></script>
+<script src="net.js"></script>
 </body>
 </html>

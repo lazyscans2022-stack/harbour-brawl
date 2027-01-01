@@ -105,7 +105,7 @@ function control(f,o,k){
  case 'getup':f.vx=0;if(f.t>=(has(f,'rise')?16:25)){set(f,'idle');f.inv=Math.max(f.inv,4)}break;
  case 'throwing':{
   const m=mv(f),T=f.mv==='su'?34:22,q=Math.min(1,f.t/T),s=F(f).size;f.vx=0;
-  if(f.t<=T){const a=f.tossBack?q*Math.PI:Math.sin(q*2.6)*1.7;o.x=f.x+f.face*Math.cos(a)*26*s;o.y=-Math.sin(Math.min(a,Math.PI*.55))*(f.mv==='throw'?46:62)*s;o.vx=o.vy=o.push=0;wall(o)}
+  if(f.t<=T){const a=f.tossBack?q*Math.PI:Math.sin(q*2.6)*1.7;o.x=f.x+f.face*Math.cos(a)*26*s;o.y=-Math.sin(Math.min(a,Math.PI*.55))*(f.mv==='throw'?46:62)*s;o.x=Math.round(o.x*1000)/1000;o.y=Math.round(o.y*1000)/1000;o.vx=o.vy=o.push=0;wall(o)}
   if(f.t===T){
    const d=f.tossBack?-f.face:f.face;o.face=-d;damage(f,o,m.dmg,m);o.prone=false;o.vx=d*m.toss[0]/F(o).mass;o.vy=m.toss[1]*.5;o.y=Math.min(o.y,-20);o.slam=true;o.wb=false;set(o,'fall');S.stop=8;S.shake=8;
    o.jug=MAX_JUGGLE;jolt(1-i,d*5,-2,o.x,o.y-40);spark(o.x,o.y-30,0,12);beep('heavy');

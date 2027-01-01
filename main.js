@@ -1,6 +1,6 @@
 // Screens, menus, the display around the fight, and the controls.
 const $=i=>document.getElementById(i),cv=$('game'),c=cv.getContext('2d');
-let ui={screen:'title',sel:0,cur:[0,1],lock:[false,false],stage:0,psel:0,osel:0,moves:false,league:0,foe:0,row:0,btn:0,skb:0,skn:0,fight:0,gain:0,back:'tour'},paused=false;
+let ui={screen:'title',sel:0,cur:[0,1],lock:[false,false],stage:0,psel:0,osel:0,moves:false,league:0,foe:0,row:0,btn:0,skb:0,skn:0,fight:0,gain:0,back:'tour'},paused=false,net=null; // net: set by net.js while playing online
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('brawl-'+k);localStorage.setItem('brawl-'+k,v)}catch{return null}};
 // Tournament progress stays in this browser
 let prog={v:1,c:null,won:0,pts:0,sk:[],run:0};try{const d=JSON.parse(store('tour'));if(d?.v===1)prog={...prog,...d}}catch{}
@@ -18,7 +18,7 @@ const panel=(x,y,w,h,a=.78)=>{c.fillStyle=`rgba(10,34,42,${a})`;c.fillRect(x,y,w
 
 /* ---------- Menus ---------- */
 const DUMMY=['STANDS','BLOCKS','FIGHTS'];
-const fightAs=(p1,p2,stage)=>{S.f=[mk(0,p1),mk(1,p2)];S.stage=stage;S.cpu=[false,S.mode!=='two'];ui.screen='fight';paused=false;labels();startMatch()};
+const fightAs=(p1,p2,stage)=>{if(net)return netStart(p1,p2,stage);S.f=[mk(0,p1),mk(1,p2)];S.stage=stage;S.cpu=[false,S.mode!=='two'];ui.screen='fight';paused=false;labels();startMatch()};
 const toTitle=()=>{ui={...ui,screen:'title',sel:0,lock:[false,false]};paused=false;S.phase='idle';S.pr=[];S.sup=null;S.mode='two';fx=[];labels()};
 const toSelect=m=>{S.mode=m;S.phase='idle';ui.screen='select';ui.lock=[false,false];paused=false;labels()};
 const toTour=()=>{S.mode='tour';S.phase='idle';S.pr=[];S.sup=null;fx=[];paused=false;ui.screen='tour';const n=Math.min(prog.won,FIGHTS.length-1);ui.league=FIGHTS[n].a;ui.foe=FIGHTS[n].n;ui.row=0;ui.btn=0;labels()};
@@ -46,8 +46,9 @@ function tourBtn(n){
 }
 function turnLeague(d){const n=ui.league+d;if(n<0||n>2)return false;ui.league=n;ui.foe=d>0?0:3;beep('move');return true}
 function items(){
+ if(paused&&net)return [['GO ON',()=>pause(false)],['MOVE LIST',()=>{ui.moves=!ui.moves}],['LEAVE ONLINE GAME',()=>leave()]];
  if(paused)return [['GO ON',()=>pause(false)],['MOVE LIST',()=>{ui.moves=!ui.moves}],...(S.mode==='tour'?[['LEAVE FIGHT',toTour]]:[]),...(S.mode==='training'?[['DUMMY: '+DUMMY[S.dummy],()=>{S.dummy=(S.dummy+1)%3}]]:[]),['QUIT TO MENU',toTitle]];
- if(ui.screen==='title')return [['2 PLAYERS',()=>toSelect('two')],['VS COMPUTER',()=>toSelect('cpu')],['TOURNAMENT',enterTour],['TRAINING',()=>toSelect('training')],['< LEVEL: '+LEVELS[S.lv].name+' >',()=>level(1)]];
+ if(ui.screen==='title')return [['2 PLAYERS',()=>toSelect('two')],['PLAY ONLINE',()=>openOnline()],['VS COMPUTER',()=>toSelect('cpu')],['TOURNAMENT',enterTour],['TRAINING',()=>toSelect('training')],['< LEVEL: '+LEVELS[S.lv].name+' >',()=>level(1)]];
  if(ui.screen==='over'){
   if(S.mode==='tour')return [[S.wins[0]>S.wins[1]?'GO ON':'TRY AGAIN',S.wins[0]>S.wins[1]?toTour:()=>startTour(ui.fight)],['SKILLS: '+prog.pts+(prog.pts===1?' POINT':' POINTS'),toSkills],['QUIT TO MENU',toTitle]];
   return [['REMATCH',()=>fightAs(S.f[0].c,S.f[1].c,S.stage)],['CHANGE FIGHTERS',()=>toSelect(S.mode)],['QUIT TO MENU',toTitle]]}
@@ -68,7 +69,7 @@ function nav(i,b){
   if(ui.screen==='over'&&!paused&&S.t<45)return;
   const L=items(),k=selKey();if(!L.length)return;ui[k]=Math.min(ui[k],L.length-1);
   if(b==='u'||b==='d'){ui[k]=(ui[k]+(b==='d'?1:-1)+L.length)%L.length;beep('move')}
-  else if((b==='l'||b==='r')&&!paused&&ui.screen==='title'&&ui.sel===4)level(b==='r'?1:-1);
+  else if((b==='l'||b==='r')&&!paused&&ui.screen==='title'&&ui.sel===5)level(b==='r'?1:-1);
   else if(b==='ok'){beep('pick');L[ui[k]][1]()}
   else if(b==='back'&&paused)pause(false);
  }else if(ui.screen==='select'){
@@ -98,8 +99,8 @@ function nav(i,b){
  }
 }
 const inFight=()=>ui.screen==='fight'&&!paused;
-function pause(v){if(v&&ui.screen!=='fight')return;paused=v;window.paused_=v;ui.psel=0;ui.moves=false;held=[{},{}];labels()}
-function labels(){window.paused_=paused;$('pause').textContent=paused?'Resume':'Pause';$('pause').disabled=ui.screen!=='fight'}
+function pause(v){if(v&&ui.screen!=='fight')return;paused=v;window.paused_=v&&!net;ui.psel=0;ui.moves=false;held=[{},{}];if(net)net.hold={};labels()}
+function labels(){window.paused_=paused&&!net;$('pause').textContent=paused?'Resume':net?'Menu':'Pause';$('pause').disabled=ui.screen!=='fight'}
 
 /* ---------- What is on screen ---------- */
 const nm=i=>FIGHTERS[S.f[i].c].name;
@@ -109,7 +110,7 @@ function hud(){
   const x=i?W-14-bw:14,q=v=>Math.round(bw*v/HP),r=(v,col,yy,h)=>{const w=q(v);c.fillStyle=col;c.fillRect(i?x:x+bw-w,yy,w,h)},lo=f.hp<=25;
   c.fillStyle='#1a1424';c.fillRect(x-3,y-3,bw+6,15);c.fillStyle='#fff1d6';c.fillRect(x-2,y-2,bw+4,13);c.fillStyle='#5e1a26';c.fillRect(x,y,bw,9);
   r(f.lag,'#fff',y,9);r(f.hp,lo?'#ff5a3c':'#ffcf3f',y,9);r(f.hp,lo?'#ff9a76':'#fff09a',y+1,2);r(f.hp,lo?'#c23326':'#e59a24',y+7,2);
-  text(nm(i)+(S.cpu[i]?S.mode==='training'?' - DUMMY':' - CPU':''),i?x+bw:x,y+16,1,'#fff1d6',i);
+  text(nm(i)+(S.cpu[i]?S.mode==='training'?' - DUMMY':' - CPU':net?.me===i?' - YOU':''),i?x+bw:x,y+16,1,'#fff1d6',i);
   if(S.mode!=='training')for(let k=0;k<WINS;k++){const wx=i?x+4+k*11:x+bw-10-k*11;c.fillStyle='#1a1424';c.fillRect(wx-1,y+15,9,9);c.fillStyle=S.wins[i]>k?'#ff6b4a':'#36586a';c.fillRect(wx,y+16,7,7);if(S.wins[i]>k){c.fillStyle='#ffd2b0';c.fillRect(wx+1,y+17,2,2)}}
   // super meter
   const mw=104,mx=i?W-14-mw:14,full=f.meter>=100,mv_=Math.round(mw*f.meter/100);
@@ -164,7 +165,7 @@ function draw(){
   cam=108;STAGES[0].draw(c,false);
   doll(0,62,FLOOR,1);doll(1,322,FLOOR,-1);
   text('HARBOUR',W/2,10,5,'#ffcf3f',.5);text('BRAWL',W/2,54,5,'#ff6b4a',.5);
-  menu(items(),W/2,110,'sel',132);
+  menu(items(),W/2,104,'sel',132);
   text('MOVE TO CHOOSE, PUNCH OR ENTER TO PICK',W/2,199,1,'#fff1d6',.5);
  }else if(sc_==='select'){
   cam=108;STAGES[1].draw(c,false);c.fillStyle='rgba(8,30,36,.72)';c.fillRect(0,0,W,H);
@@ -189,7 +190,8 @@ function draw(){
   if(blink)text('PUNCH TO START',W/2,199,1,'#fff1d6',.5);
   hits=[[0,0,120,H,'l'],[264,0,120,H,'r'],[120,0,144,H,'ok']];
  }
- if(paused){if(ui.moves)moveList();else{c.fillStyle='rgba(8,42,50,.6)';c.fillRect(0,0,W,H);text('PAUSED',W/2,42,4,'#fff1d6',.5);menu(items(),W/2,92,'psel',140)}}
+ if(net){if(sc_==='select')text('YOU ARE P'+(net.me+1),W/2,206,1,net.me?'#ffcf3f':'#ff9a76',.5);if(sc_==='fight'&&net.wait>25)text('WAITING FOR YOUR FRIEND',W/2,140,1,'#ffcf3f',.5);text('PING '+ping(),W/2,sc_==='select'?170:H-12,1,'#cfe3dc',.5)}
+ if(paused){if(ui.moves)moveList();else{c.fillStyle='rgba(8,42,50,.6)';c.fillRect(0,0,W,H);text(net?'STILL ON!':'PAUSED',W/2,42,4,'#fff1d6',.5);menu(items(),W/2,92,'psel',140)}}
 }
 
 /* ---------- Tournament screens ---------- */
@@ -242,28 +244,30 @@ function skillScreen(){
 /* ---------- Input ---------- */
 function down_(i,k){
  wake();
+ if(net&&!paused){if(ui.screen==='fight')netKey(k,true);else netNav(k==='p'?'ok':k==='k'?'back':k);return}
  if(inFight()){
   const p=S.cpu[1]&&S.mode!=='two'?0:i; // alone, both sets of keys move player 1
   if(k==='p'||k==='k'||k==='t'){press(p,k);if(k!=='t')held[p][k]=true}else held[p][k]=true;
  }else if(ui.moves){ui.moves=false;beep('no')}
  else nav(i,k==='p'?'ok':k==='k'?'back':k);
 }
-const up_=(i,k)=>{held[0][k]=S.cpu[1]?false:i===0?false:held[0][k];held[i][k]=false};
+const up_=(i,k)=>{if(net)return netKey(k,false);held[0][k]=S.cpu[1]?false:i===0?false:held[0][k];held[i][k]=false};
 addEventListener('keydown',e=>{
+ if($('online').open)return;
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=KEYS[e.code],btn=e.target.tagName==='BUTTON';
  if(k){e.preventDefault();if(!e.repeat)down_(...k)}
- else if(e.code==='Escape'&&!e.repeat){e.preventDefault();wake();if(ui.screen==='fight'){if(ui.moves)ui.moves=false;else pause(!paused)}else if(ui.screen!=='title'&&ui.screen!=='over')nav(0,'back')}
- else if(e.code==='Enter'&&!e.repeat&&!btn&&!inFight()){e.preventDefault();wake();if(ui.moves)ui.moves=false;else nav(ui.screen==='select'&&ui.lock[0]?1:0,'ok')}
+ else if(e.code==='Escape'&&!e.repeat){e.preventDefault();wake();if(ui.screen==='fight'){if(ui.moves)ui.moves=false;else pause(!paused)}else if(net)netNav('back');else if(ui.screen!=='title'&&ui.screen!=='over')nav(0,'back')}
+ else if(e.code==='Enter'&&!e.repeat&&!btn&&!inFight()){e.preventDefault();wake();if(ui.moves)ui.moves=false;else if(net&&!paused)netNav('ok');else nav(ui.screen==='select'&&ui.lock[0]?1:0,'ok')}
  else if(e.code==='KeyT'&&!e.repeat&&S.mode==='training'&&inFight()){S.dummy=(S.dummy+1)%3;beep('move')}
 });
 addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)up_(...k)});
-addEventListener('blur',()=>pause(true));
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
+addEventListener('blur',()=>{if(net)net.hold={};else pause(true)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!net)pause(true)});
 const at_=e=>{const r=cv.getBoundingClientRect(),z=Math.min(r.width/W,r.height/H),x=(e.clientX-r.left-(r.width-W*z)/2)/z,y=(e.clientY-r.top-(r.height-H*z)/2)/z;return hits.find(h=>x>=h[0]&&x<h[0]+h[2]&&y>=h[1]&&y<h[1]+h[3])?.[4]};
 const pointed=e=>{const h=at_(e);if(typeof h!=='number'||ui.moves)return h;if(ui.screen==='select'&&!paused){const w=S.mode==='two'?(ui.lock[0]?1:0):ui.lock[0]&&S.mode!=='tour'?1:0;if(!ui.lock[w])ui.cur[w]=h}else if(ui.screen==='tour'&&!paused){if(h>=10){ui.row=1;ui.btn=h-10}else{ui.row=0;ui.foe=h}}else if(ui.screen==='skills'&&!paused){if(h===99)ui.skn=5;else{ui.skb=Math.floor(h/10);ui.skn=h%10}}else ui[selKey()]=h;return h};
-cv.addEventListener('mousemove',e=>{if(!inFight())pointed(e)});
-cv.addEventListener('click',e=>{wake();cv.focus({preventScroll:true});if(ui.moves){ui.moves=false;return}if(inFight())return;const h=pointed(e);if(h===undefined)return;if(typeof h==='string'){if(h==='pl'||h==='pr')turnLeague(h==='pr'?1:-1);else nav(0,h)}else nav(ui.screen==='select'&&S.mode==='two'&&ui.lock[0]?1:0,'ok')});
+cv.addEventListener('mousemove',e=>{if(!inFight()&&!(net&&!paused))pointed(e)});
+cv.addEventListener('click',e=>{wake();cv.focus({preventScroll:true});if(ui.moves){ui.moves=false;return}if(inFight())return;if(net&&!paused){const h=at_(e);if(h!==undefined)typeof h==='string'?netNav(h):netNav('ok',h);return}const h=pointed(e);if(h===undefined)return;if(typeof h==='string'){if(h==='pl'||h==='pr')turnLeague(h==='pr'?1:-1);else nav(0,h)}else nav(ui.screen==='select'&&S.mode==='two'&&ui.lock[0]?1:0,'ok')});
 const back_=()=>cv.focus({preventScroll:true});
 $('pause').onclick=()=>{wake();pause(!paused);back_()};
 const marks=()=>{$('sound').textContent='Sound: '+(mute?'off':'on');$('tune').textContent='Music: '+(quiet?'off':'on')};marks();
@@ -280,7 +284,7 @@ $('pads').oncontextmenu=e=>e.preventDefault();
 
 /* ---------- Loop ---------- */
 let last=0,acc=0;
-function advance(){if(paused)return;if(ui.screen==='fight')step();else{tick++;S.t++;if(ui.screen==='over'){effects();S.f.forEach(animate)}}}
+function advance(){if(net){netStep();if(!net||ui.screen==='fight')return}if(paused)return;if(ui.screen==='fight')step();else{tick++;S.t++;if(ui.screen==='over'){effects();S.f.forEach(animate)}}}
 function frame(now){
  acc+=Math.min(100,now-last);last=now;let n=0;while(acc>=1000/60){acc-=1000/60;advance();n++}
  if(n){music(ui.screen==='fight'||ui.screen==='over'?STAGES[S.stage].music:'menu');draw()}
@@ -289,6 +293,6 @@ function frame(now){
 $('fighters').innerHTML=ROSTER.map(k=>{const m=FIGHTERS[k],s=m.sp;return `<article class="${k}"><canvas width="96" height="112" data-f="${k}" aria-hidden="true"></canvas><div><h3>${m.name[0]+m.name.slice(1).toLowerCase()}</h3><p>${m.blurb}</p><dl><dt>${s.s1.label}</dt><dd>Down, toward + punch</dd><dt>${s.s2.label}</dt><dd>Down, away + kick</dd><dt>${s.s3.label}</dt><dd>Down, down + punch</dd><dt>${s.su.label}</dt><dd>Down, down + kick, full meter</dd></dl></div></article>`}).join('');
 for(const k of document.querySelectorAll('[data-f]')){const g=k.getContext('2d'),f=mk(0,k.dataset.f);drawBody(g,f,poseFor(f,0).t,46,108,0)}
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({v:3,S,ui,prog,paused}));
+hot?.snapshot?.(()=>(net?{}:{v:3,S,ui,prog,paused}));
 const boot=d=>{if(d?.v===3){S=d.S;ui=d.ui;prog=d.prog;paused=ui.screen==='fight'}resetArt();labels();S.f.forEach(animate);draw();requestAnimationFrame(t=>{last=t;frame(t)})};
 hot?.ready?hot.ready(boot):boot(hot?.data);

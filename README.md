@@ -6,14 +6,17 @@ A 2D pixel-art fighting game in the style of the old arcade classics. It runs in
 
 ## Play
 
-Download the code and open `index.html` in a browser.
+**[Play in your browser](https://lazyscans2022-stack.github.io/harbour-brawl/)**, or download the code and open `index.html`.
 
 - **2 players** on one keyboard
+- **Play online** against a friend: create a room and send them the link
 - **Vs computer** at three levels
 - **Tournament**: 12 fights, three bosses and a skill tree
 - **Training** against a dummy
 
-On a phone, touch controls let you play against the computer.
+On a phone, touch controls let you play against the computer or a friend online.
+
+Online fights connect the two browsers directly. The free [PeerJS](https://peerjs.com) service introduces them, so nobody needs an account. Some office and college networks block this kind of connection.
 
 ## Controls
 
@@ -32,7 +35,7 @@ Every direction changes your punch and kick. The full move list is on the game p
 
 ## Code
 
-Plain JavaScript with no build step and no libraries. All the art, sound and music is made in code.
+Plain JavaScript with no build step. The only library is PeerJS (MIT licence), used for online play. All the art, sound and music is made in code.
 
 | File | What it does |
 |---|---|
@@ -43,3 +46,4 @@ Plain JavaScript with no build step and no libraries. All the art, sound and mus
 | `stages.js` | The three stages |
 | `sound.js` | Sound effects and music |
 | `main.js` | Menus, display and controls |
+| `net.js` | Online play |
