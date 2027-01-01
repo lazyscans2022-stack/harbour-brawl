@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour Brawl</title>
+<meta name="claude:search" content="A 2D pixel-art fighting game in the style of classic arcade fighters. Two people share one keyboard, or one person fights the computer in versus, training or a 12-fight tournament with three bosses and a skill tree. Ten original fighters with special moves, combos, throws and supers brawl on a sunset pier, a night market and a lighthouse cliff. Versus game, beat 'em up, retro arcade brawler.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d3a44;--deep:#082a32;--ink:#fff1d6;--soft:#b9d3cd;--p1:#ff6b4a;--p2:#ffc94d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px 16px}
+header,.keys,.cab{width:min(100%,1240px,max(420px,calc((100svh - 262px)*16/9)))}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{margin:0;font:400 clamp(26px,4vw,38px)/1.05 Bungee,Impact,sans-serif}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{min-height:44px;padding:0 16px;border:0;border-radius:6px;background:var(--deep);color:var(--ink);font:700 16px Barlow,system-ui,sans-serif;cursor:pointer}
+button:hover{background:#145261}
+:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+.cab{background:var(--deep);padding:clamp(6px,1vw,12px);border-radius:12px}
+canvas:fullscreen{object-fit:contain;background:#082a32}
+canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;border-radius:4px;cursor:pointer;touch-action:manipulation}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px}
+.keys section{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+h2{margin:0;width:100%;font:700 18px/1.2 Barlow,system-ui,sans-serif;color:var(--p1)}
+section+section h2{color:var(--p2)}
+.k{display:flex;align-items:center;gap:6px}
+kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:5px;background:var(--ink);color:#0a2c34;font:700 16px/1 Barlow,system-ui,sans-serif;box-shadow:0 3px 0 #c0a878}
+.tip{grid-column:1/-1;margin:0;color:var(--soft)}
+#touch{display:none}
+@media(hover:none) and (pointer:coarse){#touch{display:block;color:var(--p2);font-weight:700}}
+@media(max-width:560px){.keys{grid-template-columns:minmax(0,1fr)}}
+button:disabled{opacity:.45;cursor:default}
+.band{background:#f3dfb4;color:#2a1a28;padding:clamp(28px,4vw,56px) 16px}
+.in{max-width:1100px;margin:auto}
+.band h2.big{font:400 clamp(24px,3.2vw,34px)/1.1 Bungee,Impact,sans-serif;color:#a8321f;margin:0 0 18px;text-wrap:balance}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 40px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:2px solid #d9bd86}th{font-size:18px}td:first-child{width:8.2em;font-weight:700;color:#14606b}
+.combo{font-size:20px;max-width:44em;margin:24px 0 40px}
+#fighters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+article{display:flex;gap:16px;padding:16px;border-radius:10px;color:#fff6e2;background:#a8402a}article.mako{background:#1f5f86}article.ember{background:#8f5512}article.tusk{background:#3d5850}article.flint{background:#47632a}article.wren{background:#8f3a5c}article.sable{background:#413f66}article.oda{background:#87501c}article.vex{background:#7a2347}article.warden{background:#3f5361}.basics{margin-bottom:40px}
+article canvas{width:120px;flex:none;align-self:center;aspect-ratio:96/112;cursor:default}
+article h3{margin:0;font:400 24px/1.1 Bungee,Impact,sans-serif}article p{margin:4px 0 10px}dl{margin:0;display:grid;gap:0 14px;grid-template-columns:auto minmax(0,1fr)}dt{font-weight:700}dd{margin:0}
+.band .tip{color:#5a4038;margin-top:18px}
+#pads{display:none;width:100%;justify-content:space-between;align-items:center;gap:16px;user-select:none;-webkit-user-select:none;touch-action:none}
+#stick{flex:none;width:132px;height:132px;border-radius:50%;background:var(--deep);display:grid;place-items:center;touch-action:none}#stick i{width:56px;height:56px;border-radius:50%;background:var(--ink)}
+.acts{display:flex;gap:8px;align-items:end}.acts button{flex:none;width:66px;height:66px;padding:0;border-radius:50%;background:var(--p1);color:#2a1016;touch-action:none}.acts [data-k=k]{background:var(--p2)}.acts [data-k=t]{background:var(--ink);width:56px;height:56px;font-size:15px}
+@media(hover:none) and (pointer:coarse){#pads{display:flex}.keys section{display:none}}
+@media(max-width:480px){article{flex-direction:column}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Harbour Brawl</h1><div class="btns"><button id="pause">Pause</button><button id="sound">Sound: on</button><button id="tune">Music: on</button><button id="full">Full screen</button></div></header>
+<div class="cab"><canvas id="game" width="384" height="216" tabindex="0" aria-label="Harbour Brawl game screen. Click it, then use the keyboard."></canvas></div>
+<div id="pads"><div id="stick" aria-label="Direction pad"><i></i></div><div class="acts"><button data-k="t">Throw</button><button data-k="p">Punch</button><button data-k="k">Kick</button></div></div>
+<div class="keys">
+<p class="tip" id="touch">On a phone, play the computer with the pad above. Two players need a computer keyboard.</p>
+<section><h2>Player 1</h2><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span class="k"><kbd>F</kbd> punch</span><span class="k"><kbd>G</kbd> kick</span></section>
+<section><h2>Player 2</h2><span class="k"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> move</span><span class="k"><kbd>K</kbd> punch</span><span class="k"><kbd>L</kbd> kick</span></section>
+<p class="tip">Hold away to block. Punch and kick together to throw. Tap a direction twice to dash. Esc pauses.</p>
+</div>
+</div>
+<div class="band"><div class="in">
+<h2 class="big">Every action</h2>
+<div class="tables basics">
+<table><thead><tr><th>Action</th><th>How</th></tr></thead><tbody>
+<tr><td>Block</td><td><b>Hold away</b> from your opponent. Stops jump attacks and the hammer fist.</td></tr>
+<tr><td>Low block</td><td><b>Hold down + away.</b> Stops shin kicks, sweeps and slides.</td></tr>
+<tr><td>Throw</td><td><b>Punch + kick together,</b> up close. Blocking doesn’t stop it. Jumping does.</td></tr>
+<tr><td>Throw behind you</td><td><b>Hold away</b> as you throw.</td></tr></tbody></table>
+<table><thead><tr><th>Action</th><th>How</th></tr></thead><tbody>
+<tr><td>Dash</td><td><b>Tap toward twice.</b></td></tr>
+<tr><td>Dodge back</td><td><b>Tap away twice.</b> Attacks miss you for a moment at the start.</td></tr>
+<tr><td>Combo</td><td><b>Press the next attack as the last one lands.</b> Go from light to heavy, then into a special.</td></tr>
+<tr><td>Super</td><td><b>Down, down + kick</b> when the meter at the bottom is full.</td></tr></tbody></table>
+</div>
+<h2 class="big">Every direction changes your punch and kick</h2>
+<div class="tables">
+<table><thead><tr><th>Hold</th><th>Kick</th></tr></thead><tbody>
+<tr><td>Nothing</td><td><b>Front kick.</b> Quick and safe.</td></tr>
+<tr><td>Toward</td><td><b>Side kick.</b> Sends them flying, and they bounce off the wall.</td></tr>
+<tr><td>Away</td><td><b>Spinning roundhouse.</b> Slow and heavy. Misses if they crouch.</td></tr>
+<tr><td>Down</td><td><b>Shin kick.</b> Fast. Must be blocked crouching.</td></tr>
+<tr><td>Down + away</td><td><b>Sweep.</b> Takes their legs out.</td></tr>
+<tr><td>Down + toward</td><td><b>Slide.</b> Long reach, easy to punish.</td></tr></tbody></table>
+<table><thead><tr><th>Hold</th><th>Punch</th></tr></thead><tbody>
+<tr><td>Nothing</td><td><b>Jab.</b> Fastest move in the game.</td></tr>
+<tr><td>Toward</td><td><b>Hook.</b> Steps in.</td></tr>
+<tr><td>Away</td><td><b>Hammer fist.</b> Must be blocked standing.</td></tr>
+<tr><td>Down</td><td><b>Low jab.</b> Starts combos from a crouch.</td></tr>
+<tr><td>Down + toward</td><td><b>Uppercut.</b> Launches them, so you can hit them in the air.</td></tr>
+<tr><td>In the air</td><td><b>Diving punch or kick.</b> Must be blocked standing.</td></tr></tbody></table>
+</div>
+<p class="combo">First combo to learn: <b>jab, kick, uppercut</b>, then hit them again before they land.</p>
+<h2 class="big">Tournament and skill tree</h2>
+<p class="combo">Beat three rivals and a boss on the pier, in the market and at the lighthouse. Each rival you beat gives one skill point and each boss gives two. Spend them on striking, defence or spirit. You can take every point back and choose again. Progress is saved in this browser.</p>
+<h2 class="big">Ten fighters, same commands, different moves</h2>
+<div id="fighters"></div>
+<p class="tip">Tap the directions one after the other, then press the button. “Toward” means toward your opponent. The meter at the bottom of the screen fills as you fight.</p>
+</div></div>
+<script src="data.js"></script>
+<script src="sound.js"></script>
+<script src="fight.js"></script>
+<script src="ai.js"></script>
+<script src="art.js"></script>
+<script src="stages.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
